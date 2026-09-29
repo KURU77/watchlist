@@ -59,6 +59,23 @@
   .btn.danger:hover{border-color:var(--danger);color:var(--danger)}
   .btn[disabled]{opacity:.5;cursor:default;pointer-events:none}
 
+  /* ---- 同期・通知の欄 ---- */
+  .sync-badge{margin-left:auto;font-size:11px;color:var(--muted);font-weight:400}
+  .sync-badge.ok{color:var(--ok)}
+  .sync-badge.error,.sync-badge.login{color:var(--danger)}
+  .sync-btn{font-size:15px;line-height:1;padding:5px 10px}
+  .sync-btn.syncing{animation:pulse 1s ease-in-out infinite}
+  .sync-btn.error,.sync-btn.login{color:var(--danger);border-color:var(--danger)}
+  .sync-btn.ok{color:var(--ok)}
+  @keyframes pulse{50%{opacity:.35}}
+  .n-block{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+  .ck-line{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+  .ck-line input{width:auto;accent-color:var(--accent)}
+  .sync-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+  .sync-row .grow{flex:1 1 200px;min-width:0}
+  .sync-row .who{font-weight:700;font-size:13.5px;word-break:break-all}
+  .sync-msg{color:var(--danger);font-size:12px;margin:6px 0 0}
+
   /* ---- オフラインの知らせ ---- */
   #offlineBar{
     background:#fdf4ef;border:1px solid #f0d3c2;border-left:4px solid var(--warn);
@@ -237,6 +254,7 @@
   <h1><img src="icon.svg" class="logo" width="30" height="30" alt=""> 視聴リスト</h1>
   <span class="sub">アニメ / 映画 / 地上波</span>
   <div class="tools">
+    <button class="btn sm ghost sync-btn" id="syncBtn" hidden title="同期" aria-label="同期">☁</button>
     <button class="btn sm ghost" id="btnExport">書き出し</button>
     <button class="btn sm ghost" id="btnImport">読み込み</button>
     <input type="file" id="fileInput" accept="application/json" hidden>
@@ -262,16 +280,18 @@
   </div>
 </details>
 
-<details class="help" id="notifyPanel" hidden>
+<details class="help" id="syncPanel">
+  <summary>☁️ 端末間の同期（Google アカウント）<span class="sync-badge" id="syncBadge"></span></summary>
+  <div class="help-body" id="syncBody"></div>
+</details>
+
+<details class="help" id="notifyPanel">
   <summary>🔔 公開日・放送日を通知する</summary>
   <div class="help-body">
     <p class="h-note" style="margin-top:8px">
-      「放送予定」に入れた作品の公開日・放送日が近づいたら、端末にお知らせします。<br>
+      「放送予定」に入れた作品の公開日・放送日が近づいたら、お知らせを出します。<br>
       日付を入れていない作品と、「いつか見たい」「見た」に入れた作品は対象外です。
     </p>
-    <label class="svc-pick" id="notifyToggle" style="margin:2px 0 10px">
-      <input type="checkbox" id="n-on"><span class="tick">☐</span> 通知する
-    </label>
     <div class="row" id="notifyOpts">
       <div class="field"><label for="n-days">いつ知らせる</label>
         <select id="n-days">
@@ -283,7 +303,31 @@
       <div class="field"><label for="n-time">知らせる時刻</label>
         <input type="time" id="n-time" value="20:00"></div>
     </div>
-    <p class="h-note" id="notifyStatus"></p>
+
+    <div class="n-block">
+      <p class="h-lead" style="margin-top:4px">📅 カレンダーに入れて、カレンダーに知らせてもらう</p>
+      <p class="h-note" style="margin-top:0">
+        放送予定を、通知つきの予定としてカレンダーに書き出します。
+        iPhone なら共有シートから <b>FirstSeed カレンダー</b> などへ、パソコンなら保存した .ics を
+        Google カレンダーや Outlook に取り込んでください。カレンダーが同期していれば、
+        iPhone・iPad・パソコンのどれにも通知が届きます。
+      </p>
+      <label class="ck-line"><input type="checkbox" id="c-skip" checked> 書き出し済みの作品は除く（二重登録よけ）</label>
+      <div class="formfoot" style="margin-top:8px">
+        <button type="button" class="btn primary" id="c-share">カレンダーに送る</button>
+        <button type="button" class="btn ghost" id="c-dl">.ics を保存</button>
+        <button type="button" class="btn sm ghost" id="c-reset">書き出し済みの印を消す</button>
+      </div>
+      <p class="h-note" id="calStatus"></p>
+    </div>
+
+    <div class="n-block" id="nativeNotify" hidden>
+      <p class="h-lead" style="margin-top:4px">📱 この端末に直接知らせる（アプリ版）</p>
+      <label class="svc-pick" id="notifyToggle" style="margin:2px 0 6px">
+        <input type="checkbox" id="n-on"><span class="tick">☐</span> 通知する
+      </label>
+      <p class="h-note" id="notifyStatus"></p>
+    </div>
   </div>
 </details>
 
@@ -476,6 +520,17 @@ var items = load();
 var tab = 'sched';
 var editingId = null;
 
+/* 端末間の同期のための控え。
+   ・作品ごとに更新時刻 _u を持つ（前回の保存から中身が変わったものだけ時刻を押す）
+   ・消した作品は deleted に「id → 消した時刻」の墓標を残す
+   こうしておくと、別々の端末で違う作品を編集しても、同期のときに両方の変更が残る。 */
+var DELKEY = 'watchlist.deleted.v1';
+var deleted = (function(){
+  try{ var o=JSON.parse(localStorage.getItem(DELKEY)||'{}'); return (o && typeof o==='object') ? o : {}; }
+  catch(e){ return {}; }
+})();
+var SHADOW = {};
+
 var $ = function(id){ return document.getElementById(id); };
 
 /* ================= 保存 ================= */
@@ -486,22 +541,63 @@ function load(){
     return Array.isArray(arr) ? arr : [];
   }catch(e){ return []; }
 }
+function recSig(r){
+  var o={};
+  Object.keys(r).sort().forEach(function(k){ if(k!=='_u') o[k]=r[k]; });
+  return JSON.stringify(o);
+}
+function rebuildShadow(){
+  SHADOW={};
+  items.forEach(function(r){
+    if(!r.id) return;
+    if(!r._u) r._u = r.created || 1;
+    SHADOW[r.id]=recSig(r);
+  });
+}
+/* 前回の保存から変わった作品に時刻を押し、消えた作品は墓標にする */
+function stampChanges(){
+  var now=Date.now(), seen={};
+  items.forEach(function(r){
+    if(!r.id) return;
+    seen[r.id]=1;
+    var sg=recSig(r);
+    if(SHADOW[r.id]!==sg){ r._u=now; SHADOW[r.id]=recSig(r); }
+  });
+  Object.keys(SHADOW).forEach(function(id){
+    if(!seen[id]){ deleted[id]=now; delete SHADOW[id]; }
+  });
+}
+/* 端末の中に書くだけ（同期で取り込んだ結果を書くときはこちら） */
+function persistLocal(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(items));
+    localStorage.setItem(DELKEY, JSON.stringify(deleted));
+  }catch(e){ alert('保存できませんでした（ブラウザの保存領域が満杯かもしれません）'); }
+}
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(items)); }
-  catch(e){ alert('保存できませんでした（ブラウザの保存領域が満杯かもしれません）'); }
+  stampChanges();
+  persistLocal();
   syncNotifications();          // 作品が変わったら通知の予約も取り直す
+  syncSoon();                   // 数秒後にクラウドへ送る（ログインしているときだけ）
 }
 
 /* ---- 使っている配信サービス ---- */
 var SKEY='watchlist.services.v1';
+var SKEY_U='watchlist.services.u';          // 最後に選び直した時刻（同期で新しいほうを採る）
 var myServices = (function(){
   try{
     var a=JSON.parse(localStorage.getItem(SKEY)||'[]');
     return Array.isArray(a) ? a : [];
   }catch(e){ return []; }
 })();
-function saveServices(){
-  try{ localStorage.setItem(SKEY, JSON.stringify(myServices)); }catch(e){}
+var servicesU = (function(){ try{ return +(localStorage.getItem(SKEY_U)||0); }catch(e){ return 0; } })();
+function saveServices(fromSync){
+  if(!fromSync) servicesU=Date.now();
+  try{
+    localStorage.setItem(SKEY, JSON.stringify(myServices));
+    localStorage.setItem(SKEY_U, String(servicesU));
+  }catch(e){}
+  if(!fromSync) syncSoon();
 }
 function renderSvcPicker(){
   var box=$('svcPicker');
@@ -1670,12 +1766,15 @@ $('fileInput').addEventListener('change', function(e){
   r.readAsText(f);
 });
 
-/* ================= 公開日・放送日の通知（アプリ版のみ） =================
-   「放送予定」に入っていて日付のある作品について、指定した日数前の
-   指定時刻に端末へ通知を出す。予約はアプリ側（OS）が持つので、
-   アプリを開いていなくても届く。
-   Web 版はブラウザの制約で「閉じていても届く通知」を出せないため、
-   この欄自体を表示しない。                                          */
+/* ================= 公開日・放送日の通知 =================
+   手段は2つ。どちらも「放送予定」に入っていて日付のある作品が対象。
+   ① カレンダー（Web 版・アプリ版とも）
+      通知（VALARM）つきの予定として .ics に書き出し、カレンダーに取り込んでもらう。
+      カレンダーが端末間で同期していれば、iPhone・iPad・パソコンのどれにも届く。
+      ブラウザには「閉じていても決まった時刻に届く通知」を出す仕組みがなく、
+      サーバーを持たないこのアプリでは、これがいちばん確実。
+   ② この端末に直接（アプリ版のみ）
+      OS に予約を渡すので、アプリを開いていなくても届く。                */
 var NKEY='watchlist.notify.v1';
 var notify=(function(){
   try{
@@ -1730,7 +1829,7 @@ function updateNotifyUI(){
   $('notifyToggle').querySelector('.tick').textContent = notify.on ? '☑' : '☐';
   $('n-days').value=String(notify.days);
   $('n-time').value=notify.time;
-  $('notifyOpts').style.display = notify.on ? '' : 'none';
+  updateCalUI();
   if(!notify.on){ $('notifyStatus').textContent=''; return; }
   var plan=plannedNotifications();
   $('notifyStatus').textContent = plan.length
@@ -1796,6 +1895,179 @@ if($('notifyPanel')){
   });
 }
 
+/* ---- ① カレンダー（.ics）に書き出す ----
+   RFC 5545 に沿って作る。日本語が入るので 75 オクテット折り返しはバイト数で数える。
+   同じ作品は UID を固定し、書き出したら作品に印（cal）を付けて二重登録を防ぐ。
+   印は作品のデータに入るので、同期していれば別の端末でも「書き出し済み」と分かる。 */
+function pad2(n){ return String(n).padStart(2,'0'); }
+function icsEsc(s){
+  return String(s==null ? '' : s)
+    .replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+}
+var ENC = window.TextEncoder ? new TextEncoder() : null;
+function blen(ch){
+  if(!ENC){ var c=ch.codePointAt(0); return c<0x80?1:(c<0x800?2:(c<0x10000?3:4)); }
+  return ENC.encode(ch).length;
+}
+function fold(line){
+  var out=[], cur='', len=0, max=75;
+  Array.from(line).forEach(function(ch){
+    var n=blen(ch);
+    if(len+n>max){ out.push(cur); cur=''; len=0; max=74; }   // 続きの行は先頭の空白1バイトぶん短く
+    cur+=ch; len+=n;
+  });
+  out.push(cur);
+  return out.join('\r\n ');
+}
+function stampUTC(d){
+  return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+'T'+
+         pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+'Z';
+}
+function ymdCompact(d){ return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()); }
+function localStamp(d){ return ymdCompact(d)+'T'+pad2(d.getHours())+pad2(d.getMinutes())+'00'; }
+/* 分数を RFC 5545 の期間表記に（-PT4H、-P2DT4H、PT8H など） */
+function icsDuration(min){
+  var neg=min<0, a=Math.abs(Math.round(min));
+  var d=Math.floor(a/1440), h=Math.floor(a%1440/60), m=a%60;
+  var s='P'+(d?d+'D':'');
+  if(h||m||!d) s+='T'+(h?h+'H':'')+(m?m+'M':'')+((!h&&!m)?'0M':'');
+  return (neg?'-':'')+s;
+}
+function calTargets(){
+  return items.filter(function(it){
+    if(it.status!=='sched' || !it.date) return false;
+    var n=daysUntil(it.date);
+    return n!==null && n>=0;
+  });
+}
+function calSig(it){
+  return [it.title, it.date, it.time||'', it.ch||'', it.cat, notify.days, notify.time].join('|');
+}
+function calPending(skipSent){
+  return calTargets().filter(function(it){
+    return !skipSent || !it.cal || it.cal.sig!==calSig(it);
+  });
+}
+/* 予定の開始と、通知を出す時刻 */
+function calTimes(it){
+  var d=parseDate(it.date);
+  var hm=String(notify.time||'20:00').split(':');
+  var at=new Date(d.getFullYear(), d.getMonth(), d.getDate()-(+notify.days||0), +hm[0]||0, +hm[1]||0);
+  if(it.time){
+    var t=it.time.split(':');
+    var start=new Date(d.getFullYear(), d.getMonth(), d.getDate(), +t[0]||0, +t[1]||0);
+    var mins = it.cat==='anime' ? 30 : (it.cat==='movie' ? 120 : 60);
+    return {allDay:false, start:start, end:new Date(start.getTime()+mins*60000), alarmAt:at};
+  }
+  return {allDay:true, start:d, end:new Date(d.getFullYear(), d.getMonth(), d.getDate()+1), alarmAt:at};
+}
+function buildICS(list){
+  var now=stampUTC(new Date());
+  var L=[
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//KURU77//watchlist//JA','CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH','X-WR-CALNAME:視聴リスト','X-WR-TIMEZONE:Asia/Tokyo',
+    'BEGIN:VTIMEZONE','TZID:Asia/Tokyo','BEGIN:STANDARD','DTSTART:19700101T000000',
+    'TZOFFSETFROM:+0900','TZOFFSETTO:+0900','TZNAME:JST','END:STANDARD','END:VTIMEZONE'
+  ];
+  list.forEach(function(it){
+    var t=calTimes(it);
+    var word = it.cat==='movie' ? '公開' : '放送';
+    var seq = it.cal ? ((it.cal.seq||0) + (it.cal.sig!==calSig(it) ? 1 : 0)) : 0;
+    L.push('BEGIN:VEVENT');
+    L.push('UID:watchlist-'+it.id+'@kuru77.github.io');
+    L.push('DTSTAMP:'+now);
+    if(t.allDay){
+      L.push('DTSTART;VALUE=DATE:'+ymdCompact(t.start));
+      L.push('DTEND;VALUE=DATE:'+ymdCompact(t.end));
+      L.push('TRANSP:TRANSPARENT');
+    }else{
+      L.push('DTSTART;TZID=Asia/Tokyo:'+localStamp(t.start));
+      L.push('DTEND;TZID=Asia/Tokyo:'+localStamp(t.end));
+    }
+    L.push('SUMMARY:'+icsEsc('『'+it.title+'』'+word));
+    if(it.ch) L.push('LOCATION:'+icsEsc(it.ch));
+    var desc=[CATS[it.cat].label+' / 視聴リストから追加'];
+    if(it.memo) desc.push(it.memo);
+    var link=normUrl(it.official)||normUrl(it.url);
+    if(link){ desc.push(link); L.push('URL:'+link); }
+    L.push('DESCRIPTION:'+icsEsc(desc.join('\n')));
+    L.push('CATEGORIES:'+icsEsc(CATS[it.cat].label));
+    L.push('SEQUENCE:'+seq);
+    var rel=Math.round((t.alarmAt.getTime()-t.start.getTime())/60000);
+    L.push('BEGIN:VALARM');
+    L.push('ACTION:DISPLAY');
+    L.push('DESCRIPTION:'+icsEsc(notifyText({it:it}).title));
+    L.push('TRIGGER:'+icsDuration(rel));
+    L.push('END:VALARM');
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+function markCalSent(list){
+  var now=Date.now();
+  list.forEach(function(it){
+    var changed = it.cal && it.cal.sig!==calSig(it);
+    it.cal={ sig:calSig(it), at:now, seq: it.cal ? ((it.cal.seq||0)+(changed?1:0)) : 0 };
+  });
+  save(); render();
+}
+function icsName(){
+  var d=new Date();
+  return 'watchlist-'+ymdCompact(d)+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.ics';
+}
+function calMessage(msg){ $('calStatus').textContent=msg; }
+function updateCalUI(){
+  if(!$('calStatus')) return;
+  var all=calTargets().length, list=calPending($('c-skip').checked);
+  var sent=calTargets().filter(function(it){ return it.cal && it.cal.sig===calSig(it); }).length;
+  $('c-share').disabled = $('c-dl').disabled = !list.length;
+  $('c-reset').hidden = !items.some(function(it){ return it.cal; });
+  calMessage(!all ? '日付の入った「放送予定」の作品がありません。'
+    : (list.length ? list.length+'件を書き出します。' : 'すべて書き出し済みです。')+
+      (sent ? '（書き出し済み '+sent+'件）' : '')+
+      ' 通知は'+(['当日','前日'][+notify.days]||(notify.days+'日前'))+'の'+notify.time+'に出ます。');
+}
+function downloadICS(text, list){
+  var blob=new Blob([text], {type:'text/calendar;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download=icsName(); a.rel='noopener';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+  markCalSent(list);
+  calMessage('.ics を保存しました。カレンダーのアプリで開いて取り込んでください。');
+}
+if($('c-share')){
+  $('c-skip').addEventListener('change', updateCalUI);
+  $('c-share').addEventListener('click', function(){
+    var list=calPending($('c-skip').checked);
+    if(!list.length) return;
+    var text=buildICS(list), file=null;
+    try{ file=new File([text], icsName(), {type:'text/calendar'}); }catch(e){}
+    if(file && navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:'視聴リスト'}).then(function(){
+        markCalSent(list);
+        calMessage('送りました。カレンダー側で取り込み先を選んでください。');
+      }).catch(function(err){
+        if(err && err.name==='AbortError') return;
+        downloadICS(text, list);
+      });
+    }else{
+      downloadICS(text, list);
+    }
+  });
+  $('c-dl').addEventListener('click', function(){
+    var list=calPending($('c-skip').checked);
+    if(list.length) downloadICS(buildICS(list), list);
+  });
+  $('c-reset').addEventListener('click', function(){
+    if(!confirm('「書き出し済み」の印をすべて消します。次に書き出すと、カレンダーに同じ予定が重ねて入ることがあります。よろしいですか？')) return;
+    items.forEach(function(it){ delete it.cal; });
+    save(); render();
+  });
+}
+
 /* ================= アプリ版（Capacitor）のための調整 ================= */
 var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform &&
                    window.Capacitor.isNativePlatform());
@@ -1821,9 +2093,9 @@ if(IS_NATIVE){
     guide.setAttribute('href', SITE+encodeURIComponent('視聴リスト_使い方ガイド.pdf'));
   }
 
-  // 通知はアプリ版でのみ使えるので、この欄もアプリ版でだけ出す
-  if($('notifyPanel')){
-    $('notifyPanel').hidden=false;
+  // 端末に直接出す通知はアプリ版でのみ使えるので、その欄もアプリ版でだけ出す
+  if($('nativeNotify')){
+    $('nativeNotify').hidden=false;
     syncNotifications();
   }
   // アプリに戻ってきたら予約を取り直す（日付が変わっている場合があるため）
@@ -1832,6 +2104,296 @@ if(IS_NATIVE){
     A.addListener('resume', function(){ syncNotifications(); });
   }
 }
+
+/* ================= 端末間の同期（Google ドライブのアプリ専用領域） =================
+   ・データは本人の Google ドライブの「アプリ専用フォルダ」（appDataFolder）に
+     watchlist.json として置く。ドライブの画面には出ず、このアプリ以外からは見えない。
+     サーバーは使わない（ブラウザから Drive API を直接呼ぶ）。
+   ・作品ごとに更新時刻 _u、削除は墓標 deleted を持ち、同期のたびに双方をマージする。
+     オフラインで別々の端末を編集しても、同じ作品でない限り両方の変更が残る。
+   ・ログインはリダイレクト方式（ホーム画面に追加した iPhone でも動く）。
+   ・アプリ版（Android）は Google がアプリ内の画面でのログインを認めていないため、
+     いまは対象外。                                                          */
+var GOOGLE_CLIENT_ID = '1088975026923-gg6ra210l32ql6g7hllg6i11qei8agm9.apps.googleusercontent.com';  // 公開してよい値
+var SYNC_FILE = 'watchlist.json';
+var SM_KEY = 'watchlist.sync.v1';
+var SM = (function(){ try{ return JSON.parse(localStorage.getItem(SM_KEY)) || {}; }catch(e){ return {}; } })();
+function saveSM(){ try{ localStorage.setItem(SM_KEY, JSON.stringify(SM)); }catch(e){} }
+function tokenOK(){ return !!(SM.token && SM.exp && Date.now() < SM.exp); }
+function redirectURI(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function rid(){ return Math.random().toString(36).slice(2,10); }
+var SYNC = { running:false, again:false, timer:0, state:'off', detail:'', msg:'' };
+
+function login(silent){
+  if(IS_NATIVE){ return; }
+  if(location.protocol==='file:'){
+    SYNC.msg='ファイルを直接開いた状態ではログインできません。公開ページ（'+SITE+'）から開いてください。';
+    renderSync(); return;
+  }
+  if(/Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent)){
+    SYNC.msg='アプリ内ブラウザでは Google にログインできません。「…」メニューから Safari や Chrome で開いてください。';
+    renderSync(); return;
+  }
+  var st=rid()+rid();
+  try{ sessionStorage.setItem('watchlist-oauth', JSON.stringify({ st:st, silent:!!silent })); }catch(e){}
+  var q={
+    client_id:GOOGLE_CLIENT_ID, redirect_uri:redirectURI(), response_type:'token',
+    scope:'https://www.googleapis.com/auth/drive.appdata', include_granted_scopes:'true', state:st
+  };
+  if(SM.email) q.login_hint=SM.email;
+  if(silent) q.prompt='none';
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams(q).toString();
+}
+/* 起動時：Google から戻ってきたところならトークンを受け取る */
+function takeOAuthReturn(){
+  var h=location.hash;
+  if(h.indexOf('access_token=')<0 && h.indexOf('error=')<0) return;
+  var q=new URLSearchParams(h.replace(/^#\/?/, ''));
+  var saved={};
+  try{ saved=JSON.parse(sessionStorage.getItem('watchlist-oauth'))||{}; sessionStorage.removeItem('watchlist-oauth'); }catch(e){}
+  if(q.get('state') && q.get('state')===saved.st){
+    if(q.get('access_token')){
+      SM.token=q.get('access_token');
+      SM.exp=Date.now()+(Math.max(60, +q.get('expires_in')||3600)-120)*1000;
+      SM.signedIn=true; SM.needLogin=false; saveSM();
+      SYNC.justLoggedIn=true;
+    }else if(q.get('error')){
+      SM.needLogin=true; saveSM();
+      if(!saved.silent) SYNC.msg='ログインできませんでした（'+q.get('error')+'）';
+    }
+  }
+  history.replaceState(null, '', location.pathname+location.search);
+}
+function logout(){
+  if(SM.token) fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(SM.token), {method:'POST', mode:'no-cors'}).catch(function(){});
+  SM={}; saveSM();
+  setSyncState('off');
+}
+
+/* ---- Google ドライブ API ---- */
+var DRIVE='https://www.googleapis.com/drive/v3/files', UPLOAD='https://www.googleapis.com/upload/drive/v3/files';
+function gfetch(url, opts){
+  opts=opts||{};
+  opts.headers=Object.assign({ Authorization:'Bearer '+SM.token }, opts.headers||{});
+  return fetch(url, opts).then(function(r){
+    if(!r.ok){ var e=new Error('Google ドライブ '+r.status); e.status=r.status; throw e; }
+    return r;
+  });
+}
+function driveList(){
+  var u=DRIVE+'?spaces=appDataFolder&pageSize=100&q='+encodeURIComponent("name='"+SYNC_FILE+"'")+
+        '&fields='+encodeURIComponent('files(id,name,modifiedTime)');
+  return gfetch(u).then(function(r){ return r.json(); }).then(function(j){ return j.files||[]; });
+}
+function driveGet(id){ return gfetch(DRIVE+'/'+id+'?alt=media').then(function(r){ return r.json(); }); }
+function driveCreate(body){
+  var b='watchlist'+rid();
+  var meta=JSON.stringify({ name:SYNC_FILE, parents:['appDataFolder'] });
+  var blob=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+
+    '\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n', body, '\r\n--'+b+'--']);
+  return gfetch(UPLOAD+'?uploadType=multipart&fields=id', {
+    method:'POST', headers:{'Content-Type':'multipart/related; boundary='+b}, body:blob
+  }).then(function(r){ return r.json(); });
+}
+function driveUpdate(id, body){
+  return gfetch(UPLOAD+'/'+id+'?uploadType=media', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:body });
+}
+function driveDelete(id){ return gfetch(DRIVE+'/'+id, {method:'DELETE'}).catch(function(e){ if(e.status!==404) throw e; }); }
+function driveAbout(){
+  return gfetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)').then(function(r){ return r.json(); });
+}
+
+/* ---- マージ ---- */
+function mergeItems(a, b, del){
+  var byId={};
+  function put(r){
+    if(!r || !r.id) return;
+    var cur=byId[r.id];
+    if(!cur || (r._u||0)>(cur._u||0)) byId[r.id]=r;
+  }
+  (a||[]).forEach(put); (b||[]).forEach(put);
+  return Object.keys(byId).sort().map(function(id){ return byId[id]; })
+    .filter(function(r){ return !(del[r.id] && del[r.id]>=(r._u||0)); });   // 消した後に直していなければ消す
+}
+function mergeState(a, b){
+  var del={};
+  [a.deleted||{}, b.deleted||{}].forEach(function(d){
+    Object.keys(d).forEach(function(id){ del[id]=Math.max(del[id]||0, d[id]); });
+  });
+  var bNewer=(b.servicesU||0)>(a.servicesU||0);
+  return {
+    items: mergeItems(a.items, b.items, del),
+    deleted: del,
+    services: bNewer ? (b.services||[]) : (a.services||[]),
+    servicesU: Math.max(a.servicesU||0, b.servicesU||0)
+  };
+}
+function localState(){ return { items:items, deleted:deleted, services:myServices, servicesU:servicesU }; }
+function syncPayload(s){
+  var del={};
+  Object.keys(s.deleted||{}).sort().forEach(function(k){ del[k]=s.deleted[k]; });
+  var its=(s.items||[]).slice().sort(function(x,y){ return x.id<y.id?-1:(x.id>y.id?1:0); });
+  return JSON.stringify({ v:1, app:'watchlist', items:its, deleted:del,
+                          services:s.services||[], servicesU:s.servicesU||0 });
+}
+
+/* ---- 同期本体 ---- */
+function setSyncState(st, detail){
+  SYNC.state=st; SYNC.detail=detail||'';
+  renderSync();
+}
+function syncLabel(){
+  return {
+    off:'同期していません',
+    ok:'同期済み'+(SM.last ? '（'+agoLabel(SM.last)+'）' : ''),
+    syncing:'同期中…',
+    login:'再ログインが必要です',
+    error:'同期できませんでした：'+SYNC.detail,
+    offline:'オフライン（つながったら同期します）'
+  }[SYNC.state]||'';
+}
+function agoLabel(t){
+  var m=Math.round((Date.now()-t)/60000);
+  if(m<1) return 'たった今';
+  if(m<60) return m+'分前';
+  var h=Math.round(m/60);
+  if(h<24) return h+'時間前';
+  return fmtDate(ymd(new Date(t)), true);
+}
+function uiBusy(){ return !!editingId; }        // 編集中は取り込みで画面を書き換えない
+function syncSoon(ms){
+  if(!SM.signedIn || SYNC.applying) return;
+  clearTimeout(SYNC.timer);
+  SYNC.timer=setTimeout(function(){ syncNow(false); }, ms==null ? 3000 : ms);
+}
+function syncNow(interactive){
+  if(IS_NATIVE) return Promise.resolve();
+  if(!SM.signedIn){ if(interactive) login(false); return Promise.resolve(); }
+  if(!tokenOK()){
+    if(interactive) login(false); else setSyncState('login');
+    return Promise.resolve();
+  }
+  if(navigator.onLine===false){ setSyncState('offline'); return Promise.resolve(); }
+  if(SYNC.running){ SYNC.again=true; return Promise.resolve(); }
+  if(uiBusy()){ syncSoon(4000); return Promise.resolve(); }
+  SYNC.running=true; setSyncState('syncing');
+  var changed=false, files=[], remoteStr='';
+  return driveList().then(function(fs){
+    files=fs;
+    // 同じ名前が2つ以上あったら（別々の端末で同時に初回同期したとき）全部合わせる
+    return files.reduce(function(pr, f){
+      return pr.then(function(acc){
+        return driveGet(f.id).then(function(d){ return acc ? mergeState(acc, d) : d; });
+      });
+    }, Promise.resolve(null));
+  }).then(function(remote){
+    if(remote){
+      remoteStr=syncPayload(remote);
+      if(uiBusy()){ var e=new Error('busy'); e.busy=true; throw e; }
+      stampChanges();
+      var m=mergeState(localState(), remote);
+      if(syncPayload(m)!==syncPayload(localState())){
+        SYNC.applying=true;
+        items=m.items; deleted=m.deleted;
+        rebuildShadow(); persistLocal();
+        if(m.servicesU>servicesU){ myServices=m.services; servicesU=m.servicesU; saveServices(true); }
+        SYNC.applying=false;
+        changed=true;
+      }
+    }
+    var mine=syncPayload(localState());
+    var w;
+    if(!files.length) w=driveCreate(mine);
+    else if(mine!==remoteStr || files.length>1) w=driveUpdate(files[0].id, mine);
+    return Promise.resolve(w).then(function(){
+      return Promise.all(files.slice(1).map(function(f){ return driveDelete(f.id); }));
+    });
+  }).then(function(){
+    SM.last=Date.now(); saveSM();
+    setSyncState('ok');
+    if(changed){ renderSvcPicker(); render(); syncNotifications(); }
+  }).catch(function(e){
+    SYNC.applying=false;
+    if(e.busy){ syncSoon(4000); setSyncState('ok'); }
+    else if(e.status===401 || e.status===403){ SM.token=''; SM.exp=0; saveSM(); setSyncState('login'); }
+    else if(navigator.onLine===false) setSyncState('offline');
+    else setSyncState('error', e.message||'通信エラー');
+  }).then(function(){
+    SYNC.running=false;
+    if(SYNC.again){ SYNC.again=false; syncSoon(500); }
+  });
+}
+function syncStartup(){
+  if(IS_NATIVE || !SM.signedIn) return;
+  if(SYNC.justLoggedIn){
+    SYNC.justLoggedIn=false;
+    driveAbout().then(function(a){
+      if(a.user){ SM.email=a.user.emailAddress; SM.name=a.user.displayName; saveSM(); renderSync(); }
+    }).catch(function(){});
+    $('syncPanel').open=true;
+    syncNow(false);
+    return;
+  }
+  if(tokenOK()){ syncNow(false); return; }
+  // トークン切れ（約1時間）：オンラインなら Google に黙って取り直しに行く（10分に1回まで）
+  var last=0;
+  try{ last=+(localStorage.getItem('watchlist.silent')||0); }catch(e){}
+  if(navigator.onLine!==false && !SM.needLogin && Date.now()-last>10*60000){
+    try{ localStorage.setItem('watchlist.silent', String(Date.now())); }catch(e){}
+    login(true);
+  }else setSyncState('login');
+}
+
+/* ---- 同期の欄 ---- */
+function renderSync(){
+  var body=$('syncBody'); if(!body) return;
+  var badge=$('syncBadge'), btn=$('syncBtn');
+  var st = SM.signedIn ? SYNC.state : 'off';
+  badge.textContent = SM.signedIn ? syncLabel() : '';
+  badge.className='sync-badge '+st;
+  btn.hidden=!SM.signedIn;
+  btn.className='btn sm ghost sync-btn '+st;
+  btn.title=syncLabel();
+  var msg = SYNC.msg ? '<p class="sync-msg">'+escHTML(SYNC.msg)+'</p>' : '';
+  if(IS_NATIVE){
+    body.innerHTML='<p class="h-note" style="margin-top:8px">アプリ版では、まだ Google アカウントでの同期に対応していません。'+
+      'Web 版（'+escHTML(SITE)+'）とデータを移すときは、右上の「書き出し」「読み込み」を使ってください。</p>';
+    return;
+  }
+  if(!SM.signedIn){
+    body.innerHTML=
+      '<p class="h-note" style="margin-top:8px">パソコン・iPad・iPhone で同じリストを使えるようにします。'+
+      'データはあなたの Google ドライブの<b>アプリ専用の場所</b>（ドライブの画面には出ず、このアプリ以外からは見えない場所）に保存されます。</p>'+
+      '<div class="sync-row"><div class="grow h-note" style="margin:0">ログインすると、この端末のリストとクラウドのリストを合わせて、以後は自動で同期します。ほかの端末でも同じアカウントでログインしてください。</div>'+
+      '<button type="button" class="btn primary" id="syncLogin">Google でログイン</button></div>'+msg;
+  }else{
+    body.innerHTML=
+      '<div class="sync-row"><div class="grow"><div class="who">'+escHTML(SM.email||'Google アカウント')+'</div>'+
+      '<div class="h-note" style="margin:2px 0 0" id="syncStatus">'+escHTML(syncLabel())+'</div></div>'+
+      '<button type="button" class="btn" id="syncNowBtn">今すぐ同期</button>'+
+      '<button type="button" class="btn ghost" id="syncLogout">ログアウト</button></div>'+
+      '<p class="h-note" style="margin-top:0">変更は数秒後に自動で送られ、アプリを開いたときにほかの端末の変更を取り込みます。'+
+      'ログインの有効期限は約1時間で、切れたら自動で取り直します（できないときは「今すぐ同期」を押してください）。'+
+      'ログアウトしても、データはこの端末にもクラウドにも残ります。</p>'+msg;
+  }
+  var a=$('syncLogin');   if(a) a.addEventListener('click', function(){ SYNC.msg=''; login(false); });
+  var b=$('syncNowBtn');  if(b) b.addEventListener('click', function(){ SYNC.msg=''; syncNow(true); });
+  var c=$('syncLogout');  if(c) c.addEventListener('click', function(){
+    if(confirm('この端末の同期をやめます。データはこの端末にもクラウドにも残ります。よろしいですか？')) logout();
+  });
+}
+function escHTML(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+$('syncBtn').addEventListener('click', function(){ syncNow(true); });
+document.addEventListener('visibilitychange', function(){
+  if(!SM.signedIn) return;
+  if(document.visibilityState==='visible') syncSoon(300);
+  else if(tokenOK() && !SYNC.running) syncNow(false);    // 閉じる前に送っておく
+});
+window.addEventListener('online', function(){ syncSoon(500); });
 
 /* ================= オフライン対応 ================= */
 // 画面と画像を端末に保存しておき、通信がなくても開けるようにする。
@@ -1852,9 +2414,14 @@ window.addEventListener('online',  function(){ showOfflineBar(false); });
 showOfflineBar(navigator.onLine===false);
 
 /* ================= 起動 ================= */
+takeOAuthReturn();        // Google から戻ってきたところならトークンを受け取る
+rebuildShadow();          // 同期用の控え（ここから先の変更だけに更新時刻を押す）
 renderSvcPicker();
 resetForm();
 render();
+updateNotifyUI();
+renderSync();
+syncStartup();
 })();
 </script>
 </body>
