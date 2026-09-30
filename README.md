@@ -124,15 +124,18 @@ Universal・Paramount の7社です（`STUDIO_JP`）。
 - LINE・Instagram のアプリ内ブラウザでは Google がログインを拒否するので、Safari や Chrome で開いてください
 - **アプリ版（Android）は未対応**です（Google がアプリ内の画面でのログインを認めていないため）
 
-### Google Cloud の設定（初回のみ）
+### Google Cloud の設定
 
-OAuth クライアントは研究デスク（lab-desk）と共有しています。このアプリ用に次の1点を足してください。
+このアプリ専用の OAuth クライアントを使っています（研究デスクと同じ Google Cloud プロジェクト内）。
 
-1. [Google Cloud Console](https://console.cloud.google.com/) → API とサービス → 認証情報 → lab-desk で作った OAuth クライアント
-2. **承認済みのリダイレクト URI** に `https://kuru77.github.io/watchlist/` を追加して保存
+| 項目 | 値 |
+|---|---|
+| クライアント ID | `1088975026923-v8gh6q4pqrpei44o0j5bnicism36sjvg.apps.googleusercontent.com`（`index.html` の `GOOGLE_CLIENT_ID`） |
+| 承認済みの JavaScript 生成元 | `https://kuru77.github.io` |
+| 承認済みのリダイレクト URI | `https://kuru77.github.io/watchlist/` |
+| スコープ | `https://www.googleapis.com/auth/drive.appdata` |
 
-「承認済みの JavaScript 生成元」（`https://kuru77.github.io`）と、「データアクセス」の
-`.../auth/drive.appdata` はすでに登録済みのはずです。無ければ足してください。
+クライアント ID は公開してよい値です（秘密の値はブラウザだけで完結する方式では使いません）。
 
 ## 公開日・放送日のお知らせ
 

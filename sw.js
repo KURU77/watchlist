@@ -6,7 +6,7 @@
  * 画面を更新したら VERSION の数字を1つ増やすこと。
  * 古い保存分が捨てられ、新しい画面に入れ替わる。
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'watchlist-' + VERSION;
 
 // 最初にまとめて保存しておくもの
