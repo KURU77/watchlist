@@ -369,7 +369,7 @@
   .brand{min-width:0;flex:1}
   .brand h1{font-size:19.5px;letter-spacing:.05em;margin:0;line-height:1.25;display:block}
   .brand .sub{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .app-head .tools{margin-left:0;flex:0 0 auto;gap:5px}
+  .app-head .tools{margin-left:auto;flex:0 0 auto;gap:5px}
   @media(max-width:480px){ .app-head .tools .btn{padding:4px 8px} }
 
   /* ---- 設定のタイル ---- */
@@ -553,11 +553,6 @@
 <div class="wrap">
 
 <header class="app-head">
-  <img src="icon.svg" class="logo" width="38" height="38" alt="">
-  <div class="brand">
-    <h1>視読録リスト</h1>
-    <span class="sub">見た作品・読んだ本と、感じたこと・調べたこと</span>
-  </div>
   <div class="tools">
     <button class="btn sm ghost sync-btn" id="syncBtn" hidden title="同期" aria-label="同期">☁</button>
     <button class="btn sm ghost" id="btnExport" title="バックアップを書き出す">書き出し</button>

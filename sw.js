@@ -6,7 +6,7 @@
  * 画面を更新したら VERSION の数字を1つ増やすこと。
  * 古い保存分が捨てられ、新しい画面に入れ替わる。
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'watchlist-' + VERSION;
 
 // 最初にまとめて保存しておくもの
@@ -35,7 +35,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n)));
+    // kuru77.github.io の下のほかのアプリの保存分は消さない（自分の名前のものだけ）
+    await Promise.all(names.filter((n) => n.startsWith('watchlist-') && n !== CACHE).map((n) => caches.delete(n)));
     await self.clients.claim();
   })());
 });
@@ -81,6 +82,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // AniList・Wikipedia・Wikidata などへの通信には手を出さない
   if (url.origin !== self.location.origin) return;
+  // 同じドメインでも、このアプリの外には手を出さない
+  if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req));      // 画面は更新を優先、駄目なら保存分
