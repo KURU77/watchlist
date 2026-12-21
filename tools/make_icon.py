@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""視聴リストのアプリアイコンを作る。
+"""視読録リスト（旧：視聴リスト）のアプリアイコンを作る。
 
 512x512 の座標で図形を定義し、同じ数値から
   - icon.svg（ファビコン・画面上部のロゴ用）
@@ -39,19 +39,45 @@ BASE_R = 14
 PLAY_C = (241, 191)           # 再生マークの中心
 PLAY_W, PLAY_H = 88, 96
 PLAY_ROUND = 22               # 角の丸み（線幅で表現）
-STAR_C = (392, 392)
-STAR_R = 74
-STAR_INNER = STAR_R * 0.395
-STAR_GAP = 13                 # 星のまわりに空ける余白
+# 右下の「ひらいた本」（見る＝テレビ、読む＝本）。以前は星（お気に入り）だった
+STAR_C = (392, 392)           # 本のまわりを抜く円の中心
+STAR_R = 74                   # 抜く円の半径（＋ STAR_GAP）
+STAR_GAP = 13
+BOOK_C = (392, 398)
+BOOK_W = 66                   # ページの幅（片側）
+BOOK_SPINE = (-22, 44)        # 綴じ目の上端・下端（中心からの y）
+BOOK_EDGE = (-44, 22)         # 小口（外がわ）の上端・下端
+TEXT_LINE = (0xff, 0xf4, 0xdc)  # ページの上の行（文字の気配）
+TEXT_W = 7
+BOOK_GAP = 5                  # 左右のページのすき間
+BOOK_ROUND = 12               # 角の丸み（線幅で表現）
 
 
-def star_points(cx, cy, r_out, r_in, n=5, rot=-90.0):
-    pts = []
-    for i in range(n * 2):
-        r = r_out if i % 2 == 0 else r_in
-        a = math.radians(rot + i * (360.0 / (n * 2)))
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
+def text_lines():
+    """各ページに2本ずつ、ページの傾きに沿った行"""
+    cx, cy = BOOK_C
+    out = []
+    for side in (-1, 1):
+        x_in, x_out = cx + side * (BOOK_GAP + 14), cx + side * (BOOK_W - 12)
+        for f in (0.36, 0.62):
+            def y_at(x):
+                t = abs(x - cx) / float(BOOK_W)          # 0=綴じ目, 1=小口
+                top = BOOK_SPINE[0] + (BOOK_EDGE[0] - BOOK_SPINE[0]) * t
+                bot = BOOK_SPINE[1] + (BOOK_EDGE[1] - BOOK_SPINE[1]) * t
+                return cy + top + (bot - top) * f
+            out.append(((x_in, y_at(x_in)), (x_out, y_at(x_out))))
+    return out
+
+
+def book_pages():
+    """ひらいた本の左右のページ（4点ずつ）"""
+    cx, cy = BOOK_C
+    g, w = BOOK_GAP, BOOK_W
+    left = [(cx - g, cy + BOOK_SPINE[0]), (cx - g, cy + BOOK_SPINE[1]),
+            (cx - w, cy + BOOK_EDGE[1]), (cx - w, cy + BOOK_EDGE[0])]
+    right = [(cx + g, cy + BOOK_SPINE[0]), (cx + w, cy + BOOK_EDGE[0]),
+             (cx + w, cy + BOOK_EDGE[1]), (cx + g, cy + BOOK_SPINE[1])]
+    return left, right
 
 
 def play_points(cx, cy, w, h):
@@ -170,15 +196,30 @@ def render(px_size, content_scale=1.0, rounded=True, parts=None):
     ImageDraw.Draw(gap).ellipse([gc[0] - gr, gc[1] - gr, gc[0] + gr, gc[1] + gr], fill=255)
     layer.paste((0, 0, 0, 0), (0, 0), gap)
 
-    # 星
+    # ひらいた本（角を丸めるため、塗り＋太線＋頂点の円）
     star = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     stm = Image.new("L", (n, n), 0)
-    pts = [T(x, y) for (x, y) in
-           star_points(STAR_C[0], STAR_C[1], STAR_R, STAR_INNER)]
-    ImageDraw.Draw(stm).polygon(pts, fill=255)
+    dm = ImageDraw.Draw(stm)
+    bw = max(1, int(BOOK_ROUND * cs * k))
+    for page in book_pages():
+        pts = [T(x, y) for (x, y) in page]
+        dm.polygon(pts, fill=255)
+        for i in range(4):
+            dm.line([pts[i], pts[(i + 1) % 4]], fill=255, width=bw)
+        for (x, y) in pts:
+            r = bw / 2.0
+            dm.ellipse([x - r, y - r, x + r, y + r], fill=255)
     star.paste(lin_gradient(n, STAR_TOP, STAR_BOT, diagonal=False).convert("RGBA"),
                (0, 0), stm)
     layer = Image.alpha_composite(layer, star)
+    d = ImageDraw.Draw(layer)
+    tw = max(1, int(TEXT_W * cs * k))
+    for a, b in text_lines():
+        pa, pb = T(*a), T(*b)
+        d.line([pa, pb], fill=TEXT_LINE + (235,), width=tw)
+        for (x, y) in (pa, pb):
+            r = tw / 2.0
+            d.ellipse([x - r, y - r, x + r, y + r], fill=TEXT_LINE + (235,))
 
     if parts == "fg":
         img = layer                                   # 絵柄だけ（背景は透明）
@@ -194,11 +235,12 @@ def fmt(v):
 
 
 def write_svg(path):
-    star = " ".join("%s,%s" % (fmt(x), fmt(y))
-                    for x, y in star_points(STAR_C[0], STAR_C[1], STAR_R, STAR_INNER))
+    pages = [" ".join("%s,%s" % (fmt(x), fmt(y)) for x, y in pg) for pg in book_pages()]
+    lines_s = "\n".join('    <line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#fff4dc" stroke-opacity=".92" stroke-width="%s" stroke-linecap="round"/>'
+                         % (fmt(a[0]), fmt(a[1]), fmt(b[0]), fmt(b[1]), TEXT_W) for a, b in text_lines())
     tri = play_points(PLAY_C[0], PLAY_C[1], PLAY_W, PLAY_H)
     tri_s = " ".join("%s,%s" % (fmt(x), fmt(y)) for x, y in tri)
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視聴リスト">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="視読録リスト">
   <defs>
     <linearGradient id="tile" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
       <stop offset="0" stop-color="#4b6ff0"/>
@@ -209,7 +251,7 @@ def write_svg(path):
       <stop offset="0" stop-color="#ffffff"/>
       <stop offset="1" stop-color="#e8eefc"/>
     </linearGradient>
-    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="0" y1="{fmt(STAR_C[1] - STAR_R)}" x2="0" y2="{fmt(STAR_C[1] + STAR_R)}">
+    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="0" y1="{fmt(BOOK_C[1] + BOOK_EDGE[0])}" x2="0" y2="{fmt(BOOK_C[1] + BOOK_SPINE[1])}">
       <stop offset="0" stop-color="#ffd76a"/>
       <stop offset="1" stop-color="#f5a623"/>
     </linearGradient>
@@ -222,7 +264,9 @@ def write_svg(path):
     <rect x="{SCREEN[0]}" y="{SCREEN[1]}" width="{SCREEN[2]-SCREEN[0]}" height="{SCREEN[3]-SCREEN[1]}" rx="{SCREEN_R}" fill="url(#scr)"/>
     <polygon points="{tri_s}" fill="#3b62d8" stroke="#3b62d8" stroke-width="{PLAY_ROUND}" stroke-linejoin="round"/>
     <circle cx="{STAR_C[0]}" cy="{STAR_C[1]}" r="{fmt(STAR_R + STAR_GAP)}" fill="url(#tile)"/>
-    <polygon points="{star}" fill="url(#star)"/>
+    <polygon points="{pages[0]}" fill="url(#star)" stroke="url(#star)" stroke-width="{BOOK_ROUND}" stroke-linejoin="round"/>
+    <polygon points="{pages[1]}" fill="url(#star)" stroke="url(#star)" stroke-width="{BOOK_ROUND}" stroke-linejoin="round"/>
+{lines_s}
   </g>
 </svg>
 '''

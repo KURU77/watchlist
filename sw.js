@@ -1,12 +1,12 @@
-﻿/* 視聴リスト — オフライン用の Service Worker
+﻿/* 視読録リスト — オフライン用の Service Worker
  *
  * 画面と画像を端末に持っておき、通信がなくてもアプリを開けるようにする。
- * 作品の取り込みだけは外部サービスへの通信が要るので、そこは素通しにする。
+ * 作品・本の取り込みだけは外部サービスへの通信が要るので、そこは素通しにする。
  *
  * 画面を更新したら VERSION の数字を1つ増やすこと。
  * 古い保存分が捨てられ、新しい画面に入れ替わる。
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'watchlist-' + VERSION;
 
 // 最初にまとめて保存しておくもの
@@ -20,7 +20,7 @@ const ASSETS = [
   'icon-192.png',
   'icon-512.png',
   'icon-maskable-512.png',
-  '視聴リスト_使い方ガイド.pdf'
+  '視読録リスト_使い方ガイド.pdf'
 ];
 
 self.addEventListener('install', (event) => {
