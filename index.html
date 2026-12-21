@@ -345,18 +345,223 @@
   .src-res .res{padding:6px 8px}
   .link-hint{font-size:11.5px;color:#7a5512;margin:-3px 0 8px}
   .fhint{font-size:11.5px;color:var(--muted);margin:-2px 0 8px}
+
+  /* ================================================================
+     見た目の仕上げ（2026-12 改修）
+     ・設定（配信・同期・お知らせ）は横並びのタイル。押した1つだけ下にひらく
+     ・手入力のフォームははじめ閉じたカード
+     ・一覧は「映像作品／書籍」で大きく分け、その下にリストのタブ
+     ・一覧は 1列／2列／3列 を切り替えられる
+     ================================================================ */
+  :root{
+    --shadow:0 1px 2px rgba(22,34,80,.05),0 6px 18px rgba(22,34,80,.06);
+    --shadow-h:0 2px 5px rgba(22,34,80,.08),0 12px 28px rgba(22,34,80,.11);
+    --tint:#edf1fd; --line2:#e8ecf6;
+  }
+  body{background:linear-gradient(180deg,#e9effd 0,#f7f9fd 300px) no-repeat,var(--bg)}
+  .btn{border-radius:10px}
+  .btn.primary{background:linear-gradient(180deg,#4a71ec,#3b62d8);box-shadow:0 2px 6px rgba(59,98,216,.28)}
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{border-radius:10px;border-color:var(--line2)}
+
+  /* ---- ヘッダー ---- */
+  .app-head{display:flex;align-items:center;gap:11px;margin-bottom:14px;flex-wrap:nowrap}
+  .app-head .logo{width:40px;height:40px;border-radius:11px;box-shadow:0 4px 12px rgba(38,52,110,.25);flex:0 0 auto}
+  .brand{min-width:0;flex:1}
+  .brand h1{font-size:19.5px;letter-spacing:.05em;margin:0;line-height:1.25;display:block}
+  .brand .sub{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app-head .tools{margin-left:0;flex:0 0 auto;gap:5px}
+  @media(max-width:480px){ .app-head .tools .btn{padding:4px 8px} }
+
+  /* ---- 設定のタイル ---- */
+  .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .qtile{
+    display:flex;align-items:center;gap:9px;text-align:left;min-width:0;cursor:pointer;
+    background:var(--panel);border:1px solid var(--line2);border-radius:13px;padding:8px 10px;
+    box-shadow:var(--shadow);transition:border-color .15s,background .15s;font-family:inherit;color:var(--fg);
+  }
+  .qtile:hover{border-color:#b9c6ee}
+  .qtile[aria-expanded=true]{border-color:var(--accent);background:var(--tint)}
+  .qi{flex:0 0 30px;height:30px;border-radius:9px;background:var(--tint);display:grid;place-items:center;font-size:14px;color:var(--accent)}
+  .qtile[aria-expanded=true] .qi{background:var(--accent);color:#fff}
+  .qt{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+  .qt b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qt small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+  .qt small.ok{color:var(--ok)}
+  @media(max-width:520px){
+    .quick{gap:6px}
+    .qtile{gap:6px;padding:7px 8px}
+    .qi{flex-basis:24px;height:24px;border-radius:7px;font-size:12px}
+    .qt b{font-size:11.5px}
+  }
+  details.panel{
+    background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);
+    margin:0 0 12px;overflow:hidden;
+  }
+  details.panel:not([open]){display:none}
+  details.panel>summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none;
+    padding:10px 14px;font-size:13px;font-weight:700;background:var(--panel2);border-bottom:1px solid var(--line2);
+  }
+  details.panel>summary::-webkit-details-marker{display:none}
+  details.panel>summary::after{content:'閉じる ✕';margin-left:auto;color:var(--muted);font-weight:400;font-size:11.5px}
+  details.panel .help-body{border-top:none;padding:4px 14px 13px}
+
+  /* ---- 取り込み ---- */
+  .import{box-shadow:var(--shadow);border-radius:16px;border-color:var(--line2);padding:13px 14px}
+  .imp-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .imp-head h2{margin:0;font-size:14px;flex:1;min-width:0;display:block;line-height:1.45}
+  .imp-head h2 small{font-size:11px;color:var(--muted);font-weight:400;white-space:nowrap}
+  .iconbtn{
+    flex:0 0 26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);
+    color:var(--muted);cursor:pointer;font-weight:700;font-size:13px;font-family:inherit;padding:0;
+  }
+  .iconbtn[aria-expanded=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+  details.imp-help:not([open]){display:none}
+  details.imp-help>summary{display:none}
+  details.imp-help .help-body{border-top:none}
+  .import .row input[type=text]{background:var(--panel2)}
+  @media(max-width:560px){
+    .import .row input[type=text]{flex-basis:100%}
+    .import .row select{flex:1 1 auto;width:auto}
+    .import .row #imp-go{flex:0 0 auto;padding-left:22px;padding-right:22px}
+  }
+
+  /* ---- 手入力（はじめは閉じたカード） ---- */
+  details.formbox{
+    background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:var(--shadow);
+    margin-bottom:18px;overflow:hidden;
+  }
+  details.formbox>summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;user-select:none;
+    padding:10px 14px;font-size:13.5px;font-weight:700;
+  }
+  details.formbox>summary::-webkit-details-marker{display:none}
+  details.formbox>summary:hover{background:var(--panel2)}
+  .fb-icon{flex:0 0 28px;height:28px;border-radius:8px;background:var(--tint);display:grid;place-items:center;font-size:13px}
+  .fb-plus{margin-left:auto;flex:0 0 22px;height:22px;position:relative}
+  .fb-plus::before,.fb-plus::after{content:'';position:absolute;left:5px;right:5px;top:10px;height:2px;background:var(--muted);border-radius:2px;transition:transform .2s}
+  .fb-plus::after{transform:rotate(90deg)}
+  details.formbox[open] .fb-plus::after{transform:rotate(0)}
+  details.formbox[open]>summary{border-bottom:1px solid var(--line2)}
+  details.formbox.editing>summary{color:var(--accent2)}
+  details.formbox.editing .fb-icon{background:#fbf3e4}
+  details.formbox form.card{border:none;border-radius:0;margin:0;box-shadow:none;padding-top:12px}
+  .reserve{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border-top:1px dashed var(--line);padding:9px 0 8px;margin-top:2px}
+  .reserve input[type=text]{flex:1 1 200px;width:auto}
+  .reserve .fhint{flex-basis:100%;margin:0}
+
+  /* ---- 映像／書籍 と リストのタブ ---- */
+  .domain{display:grid;grid-template-columns:1fr 1fr;background:#e4eaf8;border-radius:15px;padding:4px;gap:4px;margin-bottom:10px}
+  .domain button{
+    border:none;background:transparent;border-radius:12px;padding:9px 8px;font-size:14.5px;font-weight:700;
+    color:#6b7593;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;
+    font-family:inherit;transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .domain button:hover{color:var(--fg)}
+  .domain button.on{background:#fff;color:var(--accent);box-shadow:0 1px 2px rgba(22,34,80,.1),0 3px 10px rgba(22,34,80,.12)}
+  .domain .di{font-size:15px}
+  .domain .count{font-size:11px;background:rgba(110,120,150,.16);border-radius:999px;padding:0 8px;min-width:22px;text-align:center}
+  .domain button.on .count{background:var(--accent);color:#fff}
+  .domain button:not(.on){color:#7a83a0}
+  .domain button:not(.on) .di{filter:grayscale(.6);opacity:.75}
+  /* 並びはいつも同じ格子にして、選んでも位置がずれないようにする */
+  nav.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:10px}
+  @media(max-width:700px){ nav.tabs{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .tab{justify-content:center;padding:7px 5px;font-size:12.5px;white-space:nowrap;min-width:0;border-color:var(--line2)}
+  .tab > span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  .filterbar{align-items:center}
+  .filterbar input[type=text]{background:var(--panel)}
+  .viewsw{display:inline-flex;border:1px solid var(--line2);border-radius:10px;background:var(--panel);overflow:hidden;flex:0 0 auto;margin-left:auto}
+  .viewsw button{border:none;background:none;padding:0 11px;height:38px;cursor:pointer;color:#9aa3bd;display:grid;place-items:center}
+  .viewsw button+button{border-left:1px solid var(--line2)}
+  .viewsw svg{fill:currentColor;display:block}
+  .viewsw button.on{background:var(--tint);color:var(--accent)}
+  @media(max-width:560px){
+    .filterbar input[type=text]{flex-basis:100%}
+    .filterbar select{flex:1 1 auto}
+  }
+
+  /* ---- カード ---- */
+  li.item{box-shadow:var(--shadow);border-color:var(--line2);transition:box-shadow .15s}
+  li.item:hover{box-shadow:var(--shadow-h)}
+  .title{font-size:15.5px;letter-spacing:.01em}
+  .cov{float:left;width:44px;height:64px;object-fit:cover;border-radius:5px;margin:2px 11px 4px 0;
+       box-shadow:0 2px 6px rgba(0,0,0,.18);background:var(--line)}
+  .body::after{content:'';display:block;clear:both}
+  .badge.resv{border-color:#ecd9b3;background:#fbf3e4;color:#7a5512}
+  .btn .bi{margin-right:3px}
+  .btn .bi.lo{display:none}            /* 1列のときは文字だけのボタン（編集・削除など） */
+
+  /* 2列・3列：カードを縦に組む */
+  ul.list.grid{display:grid;gap:10px}
+  ul.list.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  ul.list.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  ul.list.grid li.item{
+    flex-direction:column;align-items:stretch;gap:7px;position:relative;
+    border-left-width:1px;border-left-color:var(--line2);border-top:4px solid var(--line);padding:10px 11px 9px;
+  }
+  ul.list.grid li.item[data-cat=anime]{border-top-color:#8b7bff}
+  ul.list.grid li.item[data-cat=movie]{border-top-color:#ff8f6b}
+  ul.list.grid li.item[data-cat=tv]{border-top-color:#5ad19a}
+  ul.list.grid li.item[data-cat=book]{border-top-color:#c99a3b}
+  ul.list.grid .star{position:absolute;top:7px;right:8px;font-size:15px}
+  ul.list.grid .title{padding-right:20px}
+  ul.list.grid .actions{width:100%;justify-content:flex-start;margin-top:auto;gap:4px}
+  ul.list.grid .body{flex:1 1 auto}
+  ul.list.cols-3 .actions .bl{display:none}
+  ul.list.cols-3 .actions .bi,ul.list.cols-3 .actions .bi.lo{display:inline;margin:0}
+  ul.list.cols-3 .actions .btn{padding:4px 7px;font-size:13px}
+  @media(max-width:700px){
+    ul.list.cols-2 .actions .bl{display:none}
+    ul.list.cols-2 .actions .bi,ul.list.cols-2 .actions .bi.lo{display:inline;margin:0}
+    ul.list.cols-2 .actions .btn{padding:4px 8px;font-size:13px}
+  }
+  ul.list.cols-3 .memo,ul.list.cols-3 .jlast,ul.list.cols-3 .svc-row,
+  ul.list.cols-3 .m-ext,ul.list.cols-3 .srclink{display:none}
+  ul.list.cols-3 .title{font-size:13.5px;line-height:1.45}
+  ul.list.cols-3 .meta{gap:4px;font-size:11px}
+  ul.list.cols-3 .badge{font-size:10px;padding:0 5px}
+  ul.list.cols-3 .prog{flex-wrap:wrap;gap:4px 6px}
+  ul.list.cols-3 .prog .bar{flex:1 1 100%}
+  ul.list.cols-3 .cov{width:34px;height:50px;margin-right:8px}
+  ul.list.cols-3 .jchip{font-size:10.5px;padding:1px 6px}
+  ul.list.cols-3 .prog .btn{padding:2px 6px;font-size:11px}
+  @media(max-width:560px){
+    ul.list.cols-2 .memo,ul.list.cols-2 .svc-row,ul.list.cols-2 .m-ext,ul.list.cols-2 .srclink{display:none}
+    ul.list.cols-2 .title{font-size:14px}
+    ul.list.cols-2 .prog{flex-wrap:wrap;gap:4px 6px}
+    ul.list.cols-2 .prog .bar{flex:1 1 100%}
+    ul.list.cols-2 .prog .btn{padding:2px 7px;font-size:11.5px}
+    ul.list.cols-3{gap:6px}
+    ul.list.cols-3 li.item{padding:8px 8px 7px}
+    ul.list.cols-3 .title{font-size:12.5px}
+    ul.list.cols-3 .actions .btn{padding:3px 5px;font-size:12px}
+  }
+
+  /* ---- 保存したあとのお知らせ ---- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;
+    background:#1f2a4a;color:#fff;border-radius:13px;padding:9px 10px 9px 15px;display:flex;align-items:center;gap:10px;
+    box-shadow:0 12px 32px rgba(20,30,70,.32);font-size:13px;max-width:calc(100% - 24px);width:max-content;
+  }
+  .toast .btn{background:#fff;color:var(--accent);border:none;font-weight:700;padding:6px 11px}
+  .toast .btn:hover{color:var(--accent)}
+  .toast-x{background:none;border:none;color:#aab4d4;cursor:pointer;font-size:13px;padding:4px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<header>
-  <h1><img src="icon.svg" class="logo" width="30" height="30" alt=""> 視読録リスト</h1>
-  <span class="sub">アニメ / 映画 / 地上波 / 本</span>
+<header class="app-head">
+  <img src="icon.svg" class="logo" width="38" height="38" alt="">
+  <div class="brand">
+    <h1>視読録リスト</h1>
+    <span class="sub">見た作品・読んだ本と、感じたこと・調べたこと</span>
+  </div>
   <div class="tools">
     <button class="btn sm ghost sync-btn" id="syncBtn" hidden title="同期" aria-label="同期">☁</button>
-    <button class="btn sm ghost" id="btnExport">書き出し</button>
-    <button class="btn sm ghost" id="btnImport">読み込み</button>
+    <button class="btn sm ghost" id="btnExport" title="バックアップを書き出す">書き出し</button>
+    <button class="btn sm ghost" id="btnImport" title="書き出したファイルを読み込む">読み込み</button>
     <input type="file" id="fileInput" accept="application/json" hidden>
   </div>
 </header>
@@ -365,7 +570,19 @@
   📴 オフラインです。保存済みのリストや記録はそのまま使えますが、作品・本の検索だけはできません。
 </div>
 
-<details class="help" id="svcPanel">
+<nav class="quick" id="quick" aria-label="設定">
+  <button type="button" class="qtile" data-panel="svcPanel" aria-expanded="false">
+    <span class="qi">▶</span><span class="qt"><b>配信サービス</b><small id="qSvc"></small></span>
+  </button>
+  <button type="button" class="qtile" data-panel="syncPanel" aria-expanded="false">
+    <span class="qi">☁️</span><span class="qt"><b>端末間の同期</b><small class="sync-badge" id="syncBadge"></small></span>
+  </button>
+  <button type="button" class="qtile" data-panel="notifyPanel" aria-expanded="false">
+    <span class="qi">🔔</span><span class="qt"><b>お知らせ</b><small id="qNotify"></small></span>
+  </button>
+</nav>
+
+<details class="panel" id="svcPanel">
   <summary>▶ 使っている配信サービスを選ぶ</summary>
   <div class="help-body">
     <p class="h-note" style="margin-top:8px">
@@ -380,12 +597,12 @@
   </div>
 </details>
 
-<details class="help" id="syncPanel">
-  <summary>☁️ 端末間の同期（Google アカウント）<span class="sync-badge" id="syncBadge"></span></summary>
+<details class="panel" id="syncPanel">
+  <summary>☁️ 端末間の同期（Google アカウント）</summary>
   <div class="help-body" id="syncBody"></div>
 </details>
 
-<details class="help" id="notifyPanel">
+<details class="panel" id="notifyPanel">
   <summary>🔔 公開日・放送日・発売日を知らせる</summary>
   <div class="help-body">
     <p class="h-note" style="margin-top:8px">
@@ -433,12 +650,12 @@
 
 <!-- ============ 取り込み ============ -->
 <section class="import">
-  <h2>🔎 作品・本を検索して取り込む</h2>
-  <p class="hint">
-    タイトル・書名を入れて検索するか、<b>URL / ID / ISBN を貼り付け</b>ると直接読み込みます。
-  </p>
+  <div class="imp-head">
+    <h2>🔎 作品（映像・書籍）を取り込む<small>（名称／URL／ID／ISBN）</small></h2>
+    <button type="button" class="iconbtn" id="impHelpBtn" aria-expanded="false" title="貼れる URL・保存される URL">?</button>
+  </div>
 
-  <details class="help">
+  <details class="help imp-help" id="impHelp">
     <summary>どの URL を貼れる？／どの URL が保存される？</summary>
     <div class="help-body">
       <p class="h-lead">① ここに<b>貼り付けられる</b> URL・ID</p>
@@ -502,7 +719,9 @@
   <div class="results" id="impResults"></div>
 </section>
 
-<!-- ============ 入力フォーム ============ -->
+<!-- ============ 入力フォーム（手入力・編集）。はじめは閉じておく ============ -->
+<details class="formbox" id="formBox">
+<summary><span class="fb-icon">✏️</span><span id="formTitle">手入力で追加する</span><span class="fb-plus" aria-hidden="true"></span></summary>
 <form class="card" id="form">
   <div class="row">
     <div class="field" style="flex:3 1 260px">
@@ -552,6 +771,11 @@
       <div class="field"><label for="f-pages">ページ数</label>
         <input type="number" id="f-pages" min="0" max="99999" step="1"></div>
     </div>
+    <div class="reserve" id="reserveRow">
+      <label class="ck-line"><input type="checkbox" id="f-reserved"> 🧾 予約・注文している</label>
+      <input type="text" id="f-shop" placeholder="予約先（任意）例：近所の書店 / Amazon" autocomplete="off">
+      <p class="fhint" id="reserveHint">チェックすると「発売予定」に入り、保存したあと発売日をそのままカレンダーに入れられます。</p>
+    </div>
   </fieldset>
 
   <!-- アニメ・本（シリーズもの）：どこまで進んだか -->
@@ -587,7 +811,15 @@
     <span id="editNote" hidden>編集中…</span>
   </div>
 </form>
+</details>
 
+<!-- ============ 一覧：まず映像と書籍に分け、その下にリスト ============ -->
+<div class="listbar">
+  <div class="domain" id="domain" role="tablist" aria-label="映像と書籍">
+    <button type="button" data-d="video" role="tab"><span class="di">🎬</span>映像作品<span class="count" id="cntVideo">0</span></button>
+    <button type="button" data-d="book" role="tab"><span class="di">📖</span>書籍<span class="count" id="cntBook">0</span></button>
+  </div>
+</div>
 <nav class="tabs" id="tabs"></nav>
 
 <div class="filterbar">
@@ -599,6 +831,11 @@
     <option value="tv">地上波</option>
     <option value="book">本</option>
   </select>
+  <div class="viewsw" id="viewSw" role="group" aria-label="表示の列数">
+    <button type="button" data-cols="1" title="1列で表示" aria-label="1列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2.5" width="14" height="3.6" rx="1.2"/><rect x="2" y="7.2" width="14" height="3.6" rx="1.2"/><rect x="2" y="11.9" width="14" height="3.6" rx="1.2"/></svg></button>
+    <button type="button" data-cols="2" title="2列で表示" aria-label="2列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="2" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="2" width="6.3" height="6.3" rx="1.3"/><rect x="2" y="9.7" width="6.3" height="6.3" rx="1.3"/><rect x="9.7" y="9.7" width="6.3" height="6.3" rx="1.3"/></svg></button>
+    <button type="button" data-cols="3" title="3列で表示" aria-label="3列"><svg viewBox="0 0 18 18" width="16" height="16"><rect x="1.5" y="2" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="2" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="2" width="4.2" height="6.3" rx="1"/><rect x="1.5" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="6.9" y="9.7" width="4.2" height="6.3" rx="1"/><rect x="12.3" y="9.7" width="4.2" height="6.3" rx="1"/></svg></button>
+  </div>
 </div>
 
 <div id="listArea"></div>
@@ -614,6 +851,9 @@
 </footer>
 
 </div>
+
+<!-- ============ 保存したあとのお知らせ（下に少しだけ出る） ============ -->
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><span id="toastAct"></span><button type="button" class="toast-x" id="toastX" aria-label="閉じる">✕</button></div>
 
 <!-- ============ 記録シート（作品ごとの感想・調べたこと） ============ -->
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
@@ -668,6 +908,16 @@ var TABS = [
 
 var items = load();
 var tab = 'sched';
+/* 一覧の見せ方：映像作品／書籍 のどちらを見ているか、何列で並べるか（端末ごと） */
+var UIKEY = 'watchlist.ui.v1';
+var ui = (function(){
+  try{
+    var o=JSON.parse(localStorage.getItem(UIKEY)||'{}')||{};
+    return { domain: o.domain==='book' ? 'book' : 'video', cols: [1,2,3].indexOf(+o.cols)>-1 ? +o.cols : 1 };
+  }catch(e){ return {domain:'video', cols:1}; }
+})();
+function saveUI(){ try{ localStorage.setItem(UIKEY, JSON.stringify(ui)); }catch(e){} }
+function inDomain(it){ return isBook(it.cat)===(ui.domain==='book'); }
 var editingId = null;
 
 /* 端末間の同期のための控え。
@@ -754,6 +1004,7 @@ function saveServices(fromSync){
   if(!fromSync) syncSoon();
 }
 function renderSvcPicker(){
+  if(quickReady) updateQuick();
   var box=$('svcPicker');
   box.textContent='';
   SERVICES.forEach(function(s){
@@ -1653,8 +1904,10 @@ function showResults(res){
 
 function applyResult(r, btn){
   // 前に選んだ作品の値が残らないよう、取り込みが埋める欄はいったん空にする
+  openForm();
   $('f-seasons').value=''; $('f-seen').value=''; $('f-ch').value='';
-  ['f-author','f-publisher','f-issued','f-isbn','f-pages'].forEach(function(id){ $(id).value=''; });
+  ['f-author','f-publisher','f-issued','f-isbn','f-pages','f-shop'].forEach(function(id){ $(id).value=''; });
+  $('f-reserved').checked=false;
   $('f-title').value=r.title;
   $('f-cat').value=r.cat;
   $('f-date').value=r.date || '';
@@ -1674,8 +1927,9 @@ function applyResult(r, btn){
     $('f-pages').value=r.pages||'';
     if(r.series) $('f-memo').value='シリーズ：'+r.series;
     syncFormRows();
-    window.scrollTo({top:$('form').offsetTop-10, behavior:'smooth'});
-    setStatus('「'+r.title+'」を読み込みました。'+(n!==null && n>=0 ? '発売前なので「発売予定」に入れます。' : ''));
+    scrollToForm();
+    setStatus('「'+r.title+'」を読み込みました。'+(n!==null && n>=0
+      ? '発売前の本なので「発売予定」に入れます。予約・注文しているなら「🧾 予約・注文している」にチェックを入れると、保存後に発売日をカレンダーに入れられます。' : ''));
     pendingSrc={url:r.url, ref:r.src+':'+(r.isbn||r.id), links:[], cover:r.cover||''};
     $('f-official').value='';
     renderLinkPreview();
@@ -1688,7 +1942,7 @@ function applyResult(r, btn){
   if(r.date && r.cat==='movie') notes.push((r.exactJp?'日本公開 ':'公開 ')+r.date);
 
   syncFormRows();
-  window.scrollTo({top:$('form').offsetTop-10, behavior:'smooth'});
+  scrollToForm();
 
   // アニメなら期数を、Wikidata なら監督・放送局を追加で取得
   if(r.src==='anilist' && r.cat==='anime'){
@@ -1777,11 +2031,18 @@ $('imp-go').addEventListener('click', runImport);
 $('imp-q').addEventListener('keydown', function(e){
   if(e.key==='Enter'){ e.preventDefault(); runImport(); }
 });
-$('imp-src').addEventListener('change', function(){
+function updImpPlaceholder(){
   $('imp-q').placeholder = $('imp-src').value==='book'
     ? '例：君たちはどう生きるか ／ 9784003310816'
     : '例：葬送のフリーレン ／ https://anilist.co/anime/154587';
+}
+$('imp-src').addEventListener('change', function(){
+  updImpPlaceholder();
   if($('imp-q').value.trim()) runImport();
+});
+$('impHelpBtn').addEventListener('click', function(){
+  var d=$('impHelp'); d.open=!d.open;
+  $('impHelpBtn').setAttribute('aria-expanded', d.open ? 'true' : 'false');
 });
 
 /* ================= フォーム ================= */
@@ -1815,10 +2076,20 @@ function syncStarLabel(){
   $('starIcon').style.filter = on ? '' : 'grayscale(1)';
   $('starIcon').style.opacity = on ? '' : '.4';
 }
+/* 手入力の欄は、はじめは閉じておき、押したとき・取り込んだとき・編集するときにひらく */
+function openForm(){ $('formBox').open=true; }
+function closeForm(){ $('formBox').open=false; }
+function scrollToForm(){
+  var y=$('formBox').getBoundingClientRect().top+window.scrollY-10;
+  window.scrollTo({top:Math.max(0,y), behavior:'smooth'});
+}
 function resetForm(){
   editingId=null; pendingSrc=null;
   $('form').reset();
   $('f-status').value = STATUS[tab] ? tab : 'sched';
+  $('f-cat').value = ui.domain==='book' ? 'book' : 'anime';
+  $('formTitle').textContent = ui.domain==='book' ? '本を手入力で追加する' : '作品を手入力で追加する';
+  $('formBox').classList.remove('editing');
   $('submitBtn').textContent='追加する';
   $('cancelBtn').hidden=true;
   $('editNote').hidden=true;
@@ -1845,14 +2116,18 @@ function startEdit(id){
   $('f-issued').value=it.issued||'';
   $('f-isbn').value=it.isbn||'';
   $('f-pages').value=it.pages||'';
+  $('f-reserved').checked=!!it.reserved;
+  $('f-shop').value=it.shop||'';
   $('f-memo').value=it.memo||'';
   $('f-fav').checked=!!it.fav;
   $('submitBtn').textContent='更新する';
   $('cancelBtn').hidden=false;
   $('editNote').hidden=false;
+  $('formTitle').textContent='『'+it.title+'』を編集中';
+  $('formBox').classList.add('editing');
+  openForm();
   syncFormRows(); syncStarLabel(); renderLinkPreview();
-  window.scrollTo({top:$('form').offsetTop-10, behavior:'smooth'});
-  $('f-title').focus();
+  scrollToForm();
 }
 // http/https のみ通す。javascript: などを弾き、スキームがなければ補う
 function normUrl(s){
@@ -1877,7 +2152,11 @@ $('f-status').addEventListener('change', syncFormRows);
 $('f-fav').addEventListener('change', syncStarLabel);
 $('f-official').addEventListener('input', renderLinkPreview);
 $('f-title').addEventListener('input', renderLinkPreview);   // 検索リンクは作品名で作るため
-$('cancelBtn').addEventListener('click', function(){ resetForm(); setStatus(''); });
+$('cancelBtn').addEventListener('click', function(){ resetForm(); closeForm(); setStatus(''); });
+$('f-reserved').addEventListener('change', function(){
+  // 予約しているなら発売予定に入れる（読み終わったものは動かさない）
+  if($('f-reserved').checked && $('f-status').value!=='done'){ $('f-status').value='sched'; syncFormRows(); }
+});
 
 $('form').addEventListener('submit', function(e){
   e.preventDefault();
@@ -1901,6 +2180,8 @@ $('form').addEventListener('submit', function(e){
     isbn:      bk ? (normIsbn($('f-isbn').value) || $('f-isbn').value.trim()) : '',
     pages:     bk ? numOrNull('f-pages') : null,
     cover:     bk ? ((pendingSrc && pendingSrc.cover) || '') : '',
+    reserved:  (bk && $('f-reserved').checked) ? true : '',
+    shop:      (bk && $('f-reserved').checked) ? $('f-shop').value.trim() : '',
     memo:  $('f-memo').value.trim(),
     fav:   $('f-fav').checked,
     official: normUrl($('f-official').value),
@@ -1910,23 +2191,38 @@ $('form').addEventListener('submit', function(e){
   };
 
   // 本の項目は、空なら持たせない（ほかの種類のデータを太らせない）
-  var BOOK_KEYS=['author','publisher','issued','isbn','pages','cover'];
+  var BOOK_KEYS=['author','publisher','issued','isbn','pages','cover','reserved','shop'];
+  var saved;
   if(editingId){
     var it=items.find(function(x){ return x.id===editingId; });
     if(it) Object.keys(data).forEach(function(k){
       if(BOOK_KEYS.indexOf(k)>-1 && (data[k]==='' || data[k]===null)){ delete it[k]; return; }
       it[k]=data[k];
     });
+    saved=it;
   }else{
     BOOK_KEYS.forEach(function(k){ if(data[k]==='' || data[k]===null) delete data[k]; });
     data.id='i'+Date.now()+Math.random().toString(36).slice(2,7);
     data.created=Date.now();
     items.push(data);
+    saved=data;
     if(STATUS[tab] && tab!==data.status) tab=data.status;
   }
-  save(); resetForm(); render();
+  // 保存したものが見えるよう、映像／書籍もそちらに切り替える
+  ui.domain = bk ? 'book' : 'video'; saveUI();
+  save(); resetForm(); closeForm(); render();
   setStatus('「'+title+'」を保存しました。');
   $('imp-q').value=''; clearResults();
+  // 発売前の本（予約したもの）は、そのまま発売日をカレンダーに入れられるようにする
+  if(saved && bk && saved.status==='sched'){
+    var dn=daysUntil(saved.date);
+    if(saved.date && dn!==null && dn>=0){
+      toast('『'+title+'』を保存しました。発売日は '+fmtDate(saved.date,true)+(saved.reserved?'（予約済み）':''),
+            '📆 カレンダーに入れる', function(){ sendToCalendar([saved], toastSay); });
+    }else if(saved.reserved && !saved.date){
+      toast('発売日を入れると、カレンダーに入れられます（編集から足せます）');
+    }
+  }
 });
 
 /* ================= 一覧 ================= */
@@ -1941,6 +2237,7 @@ function visible(){
   var q=$('search').value.trim().toLowerCase();
   var cf=$('catFilter').value;
   return items.filter(function(it){
+    if(!inDomain(it)) return false;
     if(tab==='fav'){ if(!it.fav) return false; }
     else if(tab==='notes'){ if(!(it.notes||[]).length) return false; }
     else if(tab!=='all'){ if(it.status!==tab) return false; }
@@ -1974,21 +2271,65 @@ function sortItems(arr){
     return (b.created||0)-(a.created||0);
   });
 }
+function tabLabel(t){
+  var bk=ui.domain==='book';
+  if(t.id==='sched')   return bk ? '発売予定' : '予定';
+  if(t.id==='someday') return 'いつか';
+  if(t.id==='done')    return bk ? '読んだ' : '見た';
+  return t.label;
+}
+function renderDomain(){
+  var nb=items.filter(function(i){ return isBook(i.cat); }).length;
+  $('cntBook').textContent=nb;
+  $('cntVideo').textContent=items.length-nb;
+  [].forEach.call(document.querySelectorAll('#domain button'), function(b){
+    var on=b.dataset.d===ui.domain;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $('catFilter').hidden = (ui.domain==='book');
+  [].forEach.call(document.querySelectorAll('#viewSw button'), function(b){
+    b.classList.toggle('on', +b.dataset.cols===ui.cols);
+    b.setAttribute('aria-pressed', +b.dataset.cols===ui.cols ? 'true' : 'false');
+  });
+}
+function setDomain(d){
+  if(ui.domain===d) return;
+  ui.domain=d; saveUI();
+  $('catFilter').value='all';
+  if(!editingId){
+    $('f-cat').value = d==='book' ? 'book' : 'anime';
+    $('formTitle').textContent = d==='book' ? '本を手入力で追加する' : '作品を手入力で追加する';
+    syncFormRows(); renderLinkPreview();
+  }
+  var src=$('imp-src');
+  if(d==='book') src.value='book'; else if(src.value==='book') src.value='auto';
+  updImpPlaceholder();
+  render();
+}
+[].forEach.call(document.querySelectorAll('#domain button'), function(b){
+  b.addEventListener('click', function(){ setDomain(b.dataset.d); });
+});
+[].forEach.call(document.querySelectorAll('#viewSw button'), function(b){
+  b.addEventListener('click', function(){ ui.cols=+b.dataset.cols; saveUI(); render(); });
+});
 function renderTabs(){
+  renderDomain();
+  var mine=items.filter(inDomain);
   var counts={
-    fav:     items.filter(function(i){ return i.fav; }).length,
-    sched:   items.filter(function(i){ return i.status==='sched'; }).length,
-    someday: items.filter(function(i){ return i.status==='someday'; }).length,
-    done:    items.filter(function(i){ return i.status==='done'; }).length,
-    notes:   items.filter(function(i){ return (i.notes||[]).length; }).length,
-    all:     items.length
+    fav:     mine.filter(function(i){ return i.fav; }).length,
+    sched:   mine.filter(function(i){ return i.status==='sched'; }).length,
+    someday: mine.filter(function(i){ return i.status==='someday'; }).length,
+    done:    mine.filter(function(i){ return i.status==='done'; }).length,
+    notes:   mine.filter(function(i){ return (i.notes||[]).length; }).length,
+    all:     mine.length
   };
   var nav=$('tabs'); nav.textContent='';
   TABS.forEach(function(t){
     var b=document.createElement('button');
     b.type='button';
     b.className='tab'+(tab===t.id?' active':'');
-    b.innerHTML='<span>'+t.icon+'</span><span>'+t.label+'</span><span class="count">'+counts[t.id]+'</span>';
+    b.innerHTML='<span>'+t.icon+'</span><span>'+tabLabel(t)+'</span><span class="count">'+counts[t.id]+'</span>';
     b.addEventListener('click', function(){
       tab=t.id;
       if(!editingId){
@@ -2018,6 +2359,12 @@ function makeItemEl(it){
   li.appendChild(star);
 
   var body=document.createElement('div'); body.className='body';
+  if(bk && normUrl(it.cover)){
+    var cv=document.createElement('img');
+    cv.className='cov'; cv.src=normUrl(it.cover); cv.alt=''; cv.loading='lazy';
+    cv.onerror=function(){ cv.remove(); };
+    body.appendChild(cv);
+  }
 
   var title=document.createElement('div');
   title.className='title'+(it.status==='done'?' done':'');
@@ -2035,10 +2382,11 @@ function makeItemEl(it){
   body.appendChild(title);
 
   var meta=document.createElement('div'); meta.className='meta';
-  function chip(text, cls){
+  // ext=true は「列を増やして狭くなったら隠してよい」情報
+  function chip(text, cls, ext){
     if(!text) return;
     var s=document.createElement('span');
-    s.className=cls||'badge'; s.textContent=text;
+    s.className=(cls||'badge')+(ext?' m-ext':''); s.textContent=text;
     meta.appendChild(s);
   }
   chip(CATS[it.cat].icon+' '+CATS[it.cat].label);
@@ -2058,12 +2406,13 @@ function makeItemEl(it){
   }
   if(it.status==='done' && it.watched) chip((bk?'📖 ':'👁 ')+fmtDate(it.watched,true)+(bk?' 読了':' 視聴'));
   if(bk){
+    if(it.reserved) chip('🧾 予約済み'+(it.shop?'（'+it.shop+'）':''), 'badge resv');
     if(it.author) chip('✍ '+it.author);
-    if(it.publisher) chip(it.publisher+(it.issued?' '+it.issued:''));
-    else if(it.issued) chip(it.issued);
+    if(it.publisher) chip(it.publisher+(it.issued?' '+it.issued:''), null, true);
+    else if(it.issued) chip(it.issued, null, true);
   }
-  if(it.eps) chip('全'+it.eps+'話');
-  if(it.ch) chip('📺 '+it.ch);
+  if(it.eps) chip('全'+it.eps+'話', null, true);
+  if(it.ch) chip('📺 '+it.ch, null, true);
   if(source){                      // メタ情報の末尾に取り込み元
     var sl=document.createElement('a');
     sl.className='srclink'; sl.href=source; sl.target='_blank'; sl.rel='noopener';
@@ -2150,7 +2499,7 @@ function makeItemEl(it){
   // 配信サービス（本は図書館）へのボタン
   var links=cardLinks(it);
   if(links.length){
-    var lw=document.createElement('div'); lw.className='link-preview'; lw.style.margin='7px 0 0';
+    var lw=document.createElement('div'); lw.className='link-preview svc-row'; lw.style.margin='7px 0 0';
     links.forEach(function(l){
       var a=document.createElement('a');
       a.className='svc'+(l.direct?'':' q');
@@ -2165,35 +2514,49 @@ function makeItemEl(it){
   li.appendChild(body);
 
   var act=document.createElement('div'); act.className='actions';
-  function addBtn(label, cls, fn, tip){
+  /* 1列のときは「絵＋文字」、2列・3列で狭いときは絵だけになる。
+     iconInList=false のもの（編集・削除）は、1列では文字だけを見せる */
+  function addBtn(icon, label, cls, fn, tip, iconInList){
     var b=document.createElement('button');
     b.type='button'; b.className='btn sm '+(cls||'');
-    b.textContent=label;
-    if(tip) b.title=tip;
+    var bi=document.createElement('span'); bi.className='bi'+(iconInList===false?' lo':''); bi.textContent=icon;
+    bi.setAttribute('aria-hidden','true');
+    var bl=document.createElement('span'); bl.className='bl'; bl.textContent=label;
+    b.appendChild(bi); b.appendChild(bl);
+    b.title=tip||label;
+    b.setAttribute('aria-label', label);
     b.addEventListener('click', fn);
     act.appendChild(b);
   }
-  addBtn('📝 記録', '', function(){ openSheet(it.id); }, '感想や調べたことを書く・読む');
+  addBtn('📝', '記録', '', function(){ openSheet(it.id); }, '感想や調べたことを書く・読む');
+  // 発売日・公開日などが先の予定は、その1件だけカレンダーに入れられる
+  var dn=it.status==='sched' && it.date ? daysUntil(it.date) : null;
+  if(dn!==null && dn>=0){
+    var sent=it.cal && it.cal.sig===calSig(it);
+    addBtn('📆', sent ? 'カレンダー済み' : 'カレンダーへ', sent ? 'ghost' : '',
+      function(){ sendToCalendar([it], toastSay); },
+      sent ? 'カレンダーに書き出し済み（もう一度入れることもできます）' : relWord(it.cat)+'日をカレンダーに入れる');
+  }
   if(it.status!=='done'){
-    addBtn('✅ '+seeWord(it.cat),'',function(){
+    addBtn('✅', seeWord(it.cat),'',function(){
       it.status='done';
       it.watched=todayStr();
       if((it.cat==='anime' || bk) && it.seasons) it.seen=it.seasons;
       save(); render();
     });
   }else{
-    addBtn(bk?'🕓 また読みたい':'🕓 また見たい','',function(){ it.status='someday'; save(); render(); });
+    addBtn('🕓', bk?'また読みたい':'また見たい','',function(){ it.status='someday'; save(); render(); });
   }
-  if(it.status==='someday') addBtn('📅 予定へ','',function(){ it.status='sched'; save(); render(); });
-  addBtn('編集','ghost',function(){ startEdit(it.id); });
-  addBtn('削除','ghost danger',function(){
+  if(it.status==='someday') addBtn('📅', '予定へ','',function(){ it.status='sched'; save(); render(); });
+  addBtn('✏️', '編集','ghost',function(){ startEdit(it.id); }, null, false);
+  addBtn('🗑', '削除','ghost danger',function(){
     var nn=(it.notes||[]).length;
     if(confirm('「'+it.title+'」を削除しますか？'+(nn ? '\n書いた記録（'+nn+'件）もいっしょに消えます。' : ''))){
       items=items.filter(function(x){ return x.id!==it.id; });
-      if(editingId===it.id) resetForm();
+      if(editingId===it.id){ resetForm(); closeForm(); }
       save(); render();
     }
-  });
+  }, null, false);
   li.appendChild(act);
   return li;
 }
@@ -2204,7 +2567,8 @@ function appendGroup(area, list, heading){
     var h=document.createElement('div'); h.className='group-head';
     h.textContent=heading; area.appendChild(h);
   }
-  var ul=document.createElement('ul'); ul.className='list';
+  var ul=document.createElement('ul');
+  ul.className='list'+(ui.cols>1 ? ' grid cols-'+ui.cols : '');
   list.forEach(function(it){ ul.appendChild(makeItemEl(it)); });
   area.appendChild(ul);
 }
@@ -2214,10 +2578,13 @@ function renderList(){
   var list=sortItems(visible());
   if(!list.length){
     var e=document.createElement('div'); e.className='empty';
-    e.innerHTML='<span class="big">'+(tab==='notes'?'📝':'🍿')+'</span>'+
+    e.innerHTML='<span class="big">'+(tab==='notes'?'📝':(ui.domain==='book'?'📚':'🍿'))+'</span>'+
       (tab==='notes' && items.length
         ? 'まだ記録がありません。作品や本の「📝 記録」から、感想や調べたことを書けます。'
-        : (items.length ? '該当するものがありません。' : 'まだ何もありません。上の「作品・本を検索して取り込む」か、フォームから追加してみてください。'));
+        : (items.filter(inDomain).length ? '該当するものがありません。'
+          : (ui.domain==='book'
+              ? 'まだ本がありません。上の「作品（映像・書籍）を取り込む」に書名か ISBN を入れるか、「本を手入力で追加する」から追加してみてください。'
+              : 'まだ作品がありません。上の「作品（映像・書籍）を取り込む」に作品名を入れるか、「作品を手入力で追加する」から追加してみてください。')));
     area.appendChild(e);
     return;
   }
@@ -2986,7 +3353,7 @@ function notifyText(p){
   var d=+notify.days;
   var when=(d===0) ? 'は今日' : ((d===1) ? 'は明日' : ('まであと'+d+'日'));
   return {
-    title:'『'+it.title+'』'+when+word,
+    title:'『'+it.title+'』'+when+word+(it.reserved?'（予約済み）':''),
     body:[fmtDate(it.date,true), it.time||'', it.ch||''].filter(Boolean).join('　')
   };
 }
@@ -2998,6 +3365,7 @@ function updateNotifyUI(){
   $('n-days').value=String(notify.days);
   $('n-time').value=notify.time;
   updateCalUI();
+  if(quickReady) updateQuick();
   if(!notify.on){ $('notifyStatus').textContent=''; return; }
   var plan=plannedNotifications();
   $('notifyStatus').textContent = plan.length
@@ -3109,7 +3477,8 @@ function calTargets(){
   });
 }
 function calSig(it){
-  return [it.title, it.date, it.time||'', it.ch||'', it.cat, notify.days, notify.time].join('|');
+  return [it.title, it.date, it.time||'', it.ch||'', it.cat, notify.days, notify.time]
+    .concat(it.reserved ? ['予約', it.shop||''] : []).join('|');
 }
 function calPending(skipSent){
   return calTargets().filter(function(it){
@@ -3152,10 +3521,12 @@ function buildICS(list){
       L.push('DTSTART;TZID=Asia/Tokyo:'+localStamp(t.start));
       L.push('DTEND;TZID=Asia/Tokyo:'+localStamp(t.end));
     }
-    L.push('SUMMARY:'+icsEsc('『'+it.title+'』'+word));
+    L.push('SUMMARY:'+icsEsc('『'+it.title+'』'+word+(it.reserved?'（予約済み）':'')));
     if(it.ch) L.push('LOCATION:'+icsEsc(it.ch));
+    else if(it.reserved && it.shop) L.push('LOCATION:'+icsEsc(it.shop));
     var desc=[CATS[it.cat].label+' / 視読録リストから追加'];
     if(isBook(it.cat) && (it.author || it.publisher)) desc.push([it.author, it.publisher].filter(Boolean).join(' / '));
+    if(it.reserved) desc.push('予約済み'+(it.shop ? '（'+it.shop+'）' : ''));
     if(it.memo) desc.push(it.memo);
     var link=normUrl(it.official)||normUrl(it.url);
     if(link){ desc.push(link); L.push('URL:'+link); }
@@ -3197,7 +3568,7 @@ function updateCalUI(){
       (sent ? '（書き出し済み '+sent+'件）' : '')+
       ' 通知は'+(['当日','前日'][+notify.days]||(notify.days+'日前'))+'の'+notify.time+'に出ます。');
 }
-function downloadICS(text, list){
+function downloadICS(text, list, say){
   var blob=new Blob([text], {type:'text/calendar;charset=utf-8'});
   var url=URL.createObjectURL(blob);
   var a=document.createElement('a');
@@ -3205,30 +3576,35 @@ function downloadICS(text, list){
   document.body.appendChild(a); a.click();
   setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
   markCalSent(list);
-  calMessage('.ics を保存しました。カレンダーのアプリで開いて取り込んでください。');
+  (say||calMessage)('.ics を保存しました。カレンダーのアプリで開いて取り込んでください。');
+}
+/* 予定を .ics にしてカレンダーへ渡す（iPhone などは共有シート、ほかは保存）。
+   お知らせの欄からまとめて送るときも、カードから1件だけ送るときも、ここを通る */
+function sendToCalendar(list, say){
+  say=say||calMessage;
+  if(!list.length) return;
+  var text=buildICS(list), file=null;
+  try{ file=new File([text], icsName(), {type:'text/calendar'}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:'視読録リスト'}).then(function(){
+      markCalSent(list);
+      say('送りました。カレンダー側で取り込み先を選んでください。');
+    }).catch(function(err){
+      if(err && err.name==='AbortError') return;
+      downloadICS(text, list, say);
+    });
+  }else{
+    downloadICS(text, list, say);
+  }
 }
 if($('c-share')){
   $('c-skip').addEventListener('change', updateCalUI);
   $('c-share').addEventListener('click', function(){
-    var list=calPending($('c-skip').checked);
-    if(!list.length) return;
-    var text=buildICS(list), file=null;
-    try{ file=new File([text], icsName(), {type:'text/calendar'}); }catch(e){}
-    if(file && navigator.canShare && navigator.canShare({files:[file]})){
-      navigator.share({files:[file], title:'視読録リスト'}).then(function(){
-        markCalSent(list);
-        calMessage('送りました。カレンダー側で取り込み先を選んでください。');
-      }).catch(function(err){
-        if(err && err.name==='AbortError') return;
-        downloadICS(text, list);
-      });
-    }else{
-      downloadICS(text, list);
-    }
+    sendToCalendar(calPending($('c-skip').checked), calMessage);
   });
   $('c-dl').addEventListener('click', function(){
     var list=calPending($('c-skip').checked);
-    if(list.length) downloadICS(buildICS(list), list);
+    if(list.length) downloadICS(buildICS(list), list, calMessage);
   });
   $('c-reset').addEventListener('click', function(){
     if(!confirm('「書き出し済み」の印をすべて消します。次に書き出すと、カレンダーに同じ予定が重ねて入ることがあります。よろしいですか？')) return;
@@ -3236,6 +3612,44 @@ if($('c-share')){
     save(); render();
   });
 }
+
+/* ================= 保存したあとのお知らせ（画面の下に少しだけ出す） ================= */
+var toastTimer=0, quickReady=false;
+function toast(msg, actLabel, actFn){
+  $('toastMsg').textContent=msg;
+  var box=$('toastAct'); box.textContent='';
+  if(actLabel){
+    var b=document.createElement('button');
+    b.type='button'; b.className='btn sm'; b.textContent=actLabel;
+    b.addEventListener('click', function(){ actFn(); });
+    box.appendChild(b);
+  }
+  $('toast').hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ $('toast').hidden=true; }, actLabel ? 12000 : 5000);
+}
+function toastSay(msg){ toast(msg); }
+$('toastX').addEventListener('click', function(){ clearTimeout(toastTimer); $('toast').hidden=true; });
+
+/* ================= 設定のタイル（配信・同期・お知らせ） =================
+   3つを横に並べ、押した1つだけを下にひらく。もう一度押すと閉じる。 */
+var PANELS=['svcPanel','syncPanel','notifyPanel'];
+function updateQuick(){
+  [].forEach.call(document.querySelectorAll('.qtile'), function(b){
+    b.setAttribute('aria-expanded', $(b.dataset.panel).open ? 'true' : 'false');
+  });
+  var names=SERVICES.filter(function(x){ return myServices.indexOf(x.key)>-1; }).map(function(x){ return x.label; });
+  $('qSvc').textContent = names.length ? names.slice(0,2).join('・')+(names.length>2 ? ' ほか'+(names.length-2) : '') : '未選択';
+  $('qNotify').textContent = (['当日','前日'][+notify.days] || (notify.days+'日前'))+' '+notify.time;
+}
+[].forEach.call(document.querySelectorAll('.qtile'), function(b){
+  b.addEventListener('click', function(){
+    var id=b.dataset.panel, willOpen=!$(id).open;
+    PANELS.forEach(function(p){ $(p).open = (p===id) && willOpen; });
+    updateQuick();
+  });
+});
+PANELS.forEach(function(p){ $(p).addEventListener('toggle', updateQuick); });
 
 /* ================= アプリ版（Capacitor）のための調整 ================= */
 var IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform &&
@@ -3551,7 +3965,7 @@ function renderSync(){
   var body=$('syncBody'); if(!body) return;
   var badge=$('syncBadge'), btn=$('syncBtn');
   var st = SM.signedIn ? SYNC.state : 'off';
-  badge.textContent = SM.signedIn ? syncLabel() : '';
+  badge.textContent = SM.signedIn ? syncLabel() : (IS_NATIVE ? 'Web 版のみ' : 'ログインしていません');
   badge.className='sync-badge '+st;
   btn.hidden=!SM.signedIn;
   btn.className='btn sm ghost sync-btn '+st;
@@ -3623,6 +4037,8 @@ resetForm();
 render();
 updateNotifyUI();
 renderSync();
+quickReady=true; updateQuick(); updImpPlaceholder();
+if(ui.domain==='book') $('imp-src').value='book', updImpPlaceholder();
 syncStartup();
 })();
 </script>
